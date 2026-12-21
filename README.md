@@ -49,32 +49,41 @@ Press L3 (click the left stick in) during gameplay to open/close it. The menu sh
 | Button | Action |
 | --- | --- |
 | D-pad Up / Down | previous / next option |
-| D-pad Left / Right | previous / next page |
+| L / R | previous / next page |
 | A | turn the option on/off, or raise a skill's level |
 | Y | lower a skill's level |
+| D-pad Right / Left | raise / lower a skill's level, or change the scenario |
 | B | close the menu (L3 closes it too) |
 
-The game doesn't see the D-pad, A, B or Y while the menu is open, and never sees L3 during gameplay.
+The game doesn't see the D-pad, A, B, Y, L or R while the menu is open, and never sees L3 during gameplay.
 
 | Page | Option | What it does |
 | --- | --- | --- |
 | Infinite | Health | While it's on, DK's health refills right after he takes damage |
 | Infinite | Bananza | While it's on, Bananergy stays full and the bar next to DK during a Bananza stays full too, so a Bananza never runs out |
 | Infinite | Balloons | While it's on, DK's balloon count never goes down, so losing all his health doesn't use one up. If you have none when you turn it on, you get 1 |
+| Infinite | Apple Juice | While it's on, your Apple Juice count never goes down, so using one doesn't lower it. If you have none when you turn it on, you get 1 |
+| Infinite | Melon Juice | The same for Melon Juice |
 | Elephant | Infinite trunk | While it's on, chunks the Elephant Bananza fires go straight back into its trunk, so once it has sucked something up it never runs out |
 | Elephant | Infinite breath | While it's on, the purple breath meter under the crosshair doesn't drain, so the Elephant Bananza can keep sucking in for as long as you hold the button |
 | Practice | Levitate (tap L) | Starts on. Turns the tap-L levitate keybind on/off. Turning it off while levitating drops DK |
 | Practice | Disc dupe trainer | While it's on, press X, Y, B or A, then R, and the result shows at the top of the screen, like "Perfect X (17)" or "3 frames early Y (9)". The number in brackets is how many frames apart the two presses were. Pressing the same button again restarts the count, other start buttons are ignored until it finishes, and no R within 2 seconds cancels it |
 | Practice | Freeze K. Rool | While it's on, King K. Rool stops moving and attacking in both of his boss fights, so you can practice hitting him |
 | Practice | Infinite chunk jumps | Normally only the first chunk jump before DK lands gives him the full boost. While this is on, every one does, so you can keep pulling out chunks with the Elephant Bananza and chunk jumping without landing. Turn on Infinite trunk too so the elephant doesn't run out of chunks to pull out |
+| Practice | Infinite air rolls | While it's on, DK can roll in midair (ZL) as many times as you want before landing |
+| Practice | Chunk drop resets air | While it's on, letting go of a chunk in midair counts as landing: DK gets his midair moves back, like the midair roll, the same as touching the ground. Chunk jumping off a chunk doesn't count |
+| Practice | Unbreakable chunks | While it's on, chunks don't break when they hit something, including when you throw them |
+| Practice | Savestate terrain | While it's on, saving a position (R3 + D-pad Left) also saves the terrain: what's been broken, dug out or ripped up. Loading that slot (R3 + D-pad Right) puts the terrain back the way it was anywhere near where DK has been since you saved. Saving with this on freezes the game for a couple of seconds. Only the last slot you saved with this on keeps its terrain, and it's lost when you change layers. Only the ground itself is saved: things on top of it, like gold pillars and chunks lying around, aren't |
 | Game | Free shops | Starts on. While it's on, everything in Stuff Shops and Style Shops costs 0. Things you buy stay bought after you turn it off |
 | Game | No saving | While it's on, autosaves don't get written to your save. Quit with it on and you go back to your last save from before you turned it on. Turn it off and the next autosave saves normally |
+| Game | Music off | While it's on, the background music is silent. Sound effects and voices still play |
 | Display | Freecam | Turning it on closes the menu and unhooks the camera from DK so you can fly it around (see While in Freecam below). DK ignores the controller while it's on. Press B, or turn it off here, to put the camera back |
 | Display | Speed display | While it's on, DK's speed shows at the top of the screen in place of the quest text, like "Speed 14.2  Vert -3.1". Speed is his horizontal speed (any direction along the ground), Vert is how fast he's going up (positive) or down (negative), both in the game's units per second. It updates about 10 times a second. The menu and short messages cover it for a moment |
 | Display | Death plane | While it's on, shows how close DK is to the areas that kill him when he falls or goes out of bounds, like "Death: 23.5 below, 8.2 away". The first number is how far he'd fall straight down before hitting one ("none" if there isn't one below him), the second is the closest one in any direction (same units as the speed display). It says "In a death area" when he's in one, and "No death areas here" if the layer has none. Shows under the speed if both are on. While freecam is on, it measures from the camera instead of DK and starts with "Cam", so you can fly around and find exactly where the death areas start: when it says "Cam In a death area", the camera is inside one. It also draws red outlines around the nearest death areas, so you can see their edges on screen |
 | Display | Death plane fill | While it's on (and Death plane is on), the nearest death areas are also filled in with see-through red, so you can see their whole shape. Ground, walls and DK in front of a death area hide the fill |
 | Display | Invisible walls | While it's on, draws the nearest invisible walls as yellow grids, including the flat ones that keep DK on the path in 2D sections. A few custom-shaped ones (in Lagoon, Tempest, Racing and Planet Core) aren't drawn |
 | Display | Input display | While it's on, shows a small controller in the bottom-left corner. Buttons light up while they're held, the dots show where each stick is pointing, and a stick's ring turns gold while it's clicked in |
+| Display | Move input display | Closes the menu and lets you move the input display: the left stick moves it fast and the D-pad moves it slowly. Press A or B when it's where you want it, or Y to put it back in the bottom-left corner. The game doesn't see the left stick, D-pad, A, B or Y while you're moving it. The spot is kept in a small file (practone.bin) in DKB's save data, so it stays after you close the game. With No saving on, it isn't written until you turn No saving off |
 | Display | A CPS | While it's on, shows how many times you've pressed A in the last second (clicks per second), under the speed if that's on |
 | Display | B CPS | The same for B. With both on, they share one line: "CPS: A 7  B 5" |
 | Display | Boss HP | While it's on, shows the health of the boss you're fighting as a number, like "Boss HP: 245 / 470". If the boss's health is split into phases (like K. Rool's), it also shows the phase you're on and what's left of it, like "Phase 2: 95 / 150". It says "no boss" when no boss health bar is up. If a boss's exact numbers can't be read, it shows a percentage instead |
@@ -95,7 +104,7 @@ Load a layer in a different part of the story:
 
 | Option | What it does |
 | --- | --- |
-| Scenario | Shows the scenario picked for the layer you're in. A/Y go through the ones that layer has, like "Scenario: 3 Void chase", and back to Auto (the game picks from your save, like normal). The game itself doesn't change until the layer loads again |
+| Scenario | Shows the scenario picked for the layer you're in. A/Y (or D-pad Right/Left) go through the ones that layer has, like "Scenario: 3 Void chase", and back to Auto (the game picks from your save, like normal). The game itself doesn't change until the layer loads again |
 | Reload layer | Reloads the layer you're in from its start, using the scenario above (same as R3+D-pad Down) |
 
 Once a scenario is picked, every mod reload, warp or slot load into that layer uses it, until you set it back to Auto. Warps to other layers aren't affected. Layers with only one scenario say "only one here", and challenge stages don't have any. Emerald Rush scenarios aren't in the list.
@@ -108,9 +117,9 @@ Give yourself or take away any Bananza. Kong, Zebra, Ostrich, Elephant and Snake
 ### Skill pages (pages 9-15)
 Change any skill's level without spending Skill Points:
 1. Press L3 to open the mod menu.
-2. Press D-pad Right until the title says "DK skills" (page 9), or D-pad Left from page 1 to go straight to the last page.
+2. Press R until the title says "DK skills" (page 9), or L from page 1 to go straight to the last page.
 3. Skill pages show one skill at a time. Press D-pad Up/Down to go to the next/previous skill until you get to the one you want.
-4. Each line shows the skill's level now and its max, like "Health: Lv 3/7". Press A to raise it by 1 and Y to lower it by 1. Raising past the max goes back to 0, and lowering below 0 goes to the max.
+4. Each line shows the skill's level now and its max, like "Health: Lv 3/7". Press A or D-pad Right to raise it by 1, and Y or D-pad Left to lower it by 1. Raising past the max goes back to 0, and lowering below 0 goes to the max.
 5. Press B or L3 to close the menu.
 
 Lv 0 means you don't have the skill. Changing levels here doesn't spend or refund Skill Points, and the new levels get saved like normal unless No saving is on. Skills can't be changed in Emerald Rush.

@@ -27,6 +27,8 @@ uint32_t sdk_fs_write(uintptr_t h, int64_t off, const void* buf, size_t size, co
 uint32_t sdk_fs_set_size(uintptr_t h, int64_t size) __asm__("_ZN2nn2fs11SetFileSizeENS0_10FileHandleEl");
 uint32_t sdk_fs_flush(uintptr_t h) __asm__("_ZN2nn2fs9FlushFileENS0_10FileHandleE");
 uint32_t sdk_fs_commit(const char* mount) __asm__("_ZN2nn2fs6CommitEPKc");
+uint32_t sdk_fs_create(const char* path, int64_t size) __asm__("_ZN2nn2fs10CreateFileEPKcl");
+uint32_t sdk_fs_read(size_t* out, uintptr_t h, int64_t off, void* buf, size_t size) __asm__("_ZN2nn2fs8ReadFileEPmNS0_10FileHandleElPvm");
 }
 
 extern "C" {
@@ -35,19 +37,41 @@ HIDDEN volatile uint64_t g_dk_calls;
 HIDDEN uintptr_t g_dk_orig_58;
 HIDDEN uintptr_t g_dk_orig_60;
 HIDDEN uintptr_t g_model_orig_60;
+HIDDEN volatile bool g_unbreakable;
+HIDDEN uintptr_t g_chunk_orig[11];
+HIDDEN uintptr_t g_chunk_kill_orig;
+HIDDEN uintptr_t g_chunk_destroy_orig;
+HIDDEN uintptr_t g_chunk_hitfx_orig;
+HIDDEN uintptr_t g_throw_break_lr[4];
 void dk_vt_thunk_58();
 void dk_vt_thunk_60();
 void model_vt_thunk_60();
+void chunk_msg_thunk_0();
+void chunk_msg_thunk_1();
+void chunk_msg_thunk_2();
+void chunk_msg_thunk_3();
+void chunk_msg_thunk_4();
+void chunk_msg_thunk_5();
+void chunk_msg_thunk_6();
+void chunk_msg_thunk_7();
+void chunk_msg_thunk_8();
+void chunk_msg_thunk_9();
+void chunk_msg_thunk_10();
+void chunk_kill_thunk();
+void chunk_destroy_thunk();
+void chunk_hitfx_thunk();
 void menu_movement_hook(uintptr_t self);
 void nup_movement_hook(uintptr_t self);
 void nup_decided_hook(uintptr_t self, uintptr_t button);
 void cam_hook(uintptr_t poser, uintptr_t cam);
 void cam_hook_alt(uintptr_t poser, uintptr_t cam);
 void sys_delegate_hook(uintptr_t dlg);
+void set_targets_hook(uintptr_t cmd, int n, const uintptr_t* colors, const uintptr_t* views, uintptr_t depth, uintptr_t depth_view);
 void fixmap_init_hook(uintptr_t actor, uintptr_t info);
 void wallparts_init_hook(uintptr_t actor, uintptr_t info);
 uintptr_t layer_step_hook(uintptr_t layer, uintptr_t info, uintptr_t a2, uintptr_t a3);
 void krool_movement_hook(uintptr_t self);
+void bus_volume_hook(uintptr_t bus, float volume);
 }
 
 extern "C" HIDDEN void* memset(void* d, int c, size_t n) {
@@ -140,13 +164,20 @@ constexpr uintptr_t kBalloonCount = 0x6cde60;
 constexpr uintptr_t kRushBalloonAdd = 0x151532c;
 constexpr uint32_t kBalloonHash = 0x2d1eb1d2;
 constexpr uintptr_t kHudBalloonDirty = 0x321;
+constexpr uintptr_t kAppleCount = 0x6cdfa0;
+constexpr uintptr_t kRushAppleAdd = 0x1515264;
+constexpr uint32_t kAppleHash = 0xb065d5d2;
+constexpr uintptr_t kHudAppleDirty = 0x323;
+constexpr uintptr_t kMelonCount = 0x6ce090;
+constexpr uintptr_t kRushMelonAdd = 0x15152c8;
+constexpr uint32_t kMelonHash = 0xe95964e2;
+constexpr uintptr_t kHudMelonDirty = 0x325;
 constexpr uint32_t kSkillHash = 0x511eb0de;
 constexpr uintptr_t kMakeLookAtCamera = 0x21961c;
 constexpr uintptr_t kMakeLookAtCameraAlt = 0x3774c8;
 constexpr uintptr_t kAreaCubeInVolume = 0x183629c;
 constexpr uintptr_t kAreaCylinderInVolume = 0x1836f00;
 constexpr uintptr_t kAreaArgBool = 0x18346e0;
-constexpr uintptr_t kPoserFovy = 0x70;
 constexpr uintptr_t kSysDelegateVtable = 0x23cd540;
 constexpr uintptr_t kSysDelegateInvoke = 0x30d598;
 constexpr uintptr_t kPostDrawMainScreen = 0x30d5cc;
@@ -169,6 +200,11 @@ constexpr uintptr_t kDevProgramSync = 0x793668;
 constexpr uintptr_t kGotDrawArrays = 0x245a1e8;
 constexpr uintptr_t kRenderStateInit = 0x120d0;
 constexpr uintptr_t kRenderStateApply = 0x63780;
+constexpr uintptr_t kGotSetRenderTargets = 0x245a430;
+constexpr uintptr_t kGotSetViewport = 0x245a298;
+constexpr uintptr_t kGotSetScissor = 0x245a2b0;
+constexpr uintptr_t kGotTextureWidth = 0x2459b90;
+constexpr uintptr_t kGotTextureHeight = 0x2459b98;
 constexpr uintptr_t kLayer3DVtable = 0x23c7a98;
 constexpr uintptr_t kLayerStepEnd = 0x160d334;
 constexpr int kStepXlu = 5;
@@ -177,6 +213,16 @@ constexpr uintptr_t kInfoProjection = 0x40;
 constexpr uintptr_t kInfoContext = 0x58;
 constexpr uintptr_t kCameraMatrix = 0x8;
 constexpr uintptr_t kProjectionDeviceMatrix = 0x4c;
+constexpr uintptr_t kAudioMixerVar = 0x26cf3b8;
+constexpr uintptr_t kAudioMixer = 0x50;
+constexpr uintptr_t kBusNameTree = 0x1e0;
+constexpr uintptr_t kGotAudioSystem = 0x2456390;
+constexpr uintptr_t kAudioBusManager = 0x198;
+constexpr uintptr_t kBusArray = 0x30;
+constexpr uintptr_t kBusSize = 0xc0;
+constexpr uintptr_t kBusIdCheck = 0xb8;
+constexpr uintptr_t kBusVtable = 0x23ce690;
+constexpr uintptr_t kBusSetVolume = 0x7e9528;
 constexpr uintptr_t kKRoolVtable = 0x2286070;
 constexpr uintptr_t kKRoolMovement = 0xfced08;
 constexpr uintptr_t kDkStates = 0x128;
@@ -187,6 +233,36 @@ constexpr uintptr_t kChunkJumpHold = 0x48;
 constexpr uintptr_t kChunkJumpInput = 0x50;
 constexpr uintptr_t kHoldObject = 0x80;
 constexpr uintptr_t kChunkJumpReady = 0x1e;
+constexpr uintptr_t kAirRollReady = 0x25;
+constexpr uintptr_t kStateJump = 0x158;
+constexpr uintptr_t kJumpStateVtable = 0x23950d0;
+constexpr uintptr_t kStateActive = 0x18;
+constexpr uintptr_t kLandingFlags[] = {0x1e, 0x1f, 0x20, 0x21, 0x24, 0x25};
+constexpr uintptr_t kChunkVtable = 0x2358df0;
+constexpr uintptr_t kChunkMsgSlots[][2] = {
+    {0x1a8, 0x134b0c0}, {0x1b0, 0x134b2d0}, {0x1b8, 0x134b550}, {0x1d0, 0x134a828},
+    {0x1d8, 0x134a8c8}, {0x1e0, 0x134a94c}, {0x1f0, 0x134ab14}, {0x1f8, 0x134aea8},
+    {0x210, 0x1349c10}, {0x218, 0x134b85c}, {0x238, 0x134b924},
+};
+constexpr uintptr_t kChunkKill = 0x12670fc;
+constexpr uintptr_t kChunkDestroy = 0x13498e4;
+constexpr uintptr_t kChunkHitEffect = 0x134b730;
+constexpr uintptr_t kThrowBreakReturns[] = {0x738060, 0x7386e8, 0x7384e8, 0x686300};
+constexpr uintptr_t kActorScene = 0x108;
+constexpr uintptr_t kSceneVoxel = 0xa0;
+constexpr uintptr_t kVoxelReady = 0x20f;
+constexpr uintptr_t kVoxelSave = 0x8;
+constexpr uintptr_t kSaveStage = 0x68;
+constexpr uintptr_t kSaveStageId = 0x278;
+constexpr uintptr_t kSaveHeap = 0x20;
+constexpr uintptr_t kInitialMap = 0x28;
+constexpr uintptr_t kContinualMap = 0x48;
+constexpr size_t kSaveMapSize = 0x20;
+constexpr uintptr_t kInitialSaved = 0x27c;
+constexpr uintptr_t kContinualSaved = 0x27d;
+constexpr uintptr_t kSaveVoxelField = 0x1a967d0;
+constexpr float kTerrainMargin = 60.0f;
+constexpr uintptr_t kRestoreVoxelBox = 0x1adc6e0;
 constexpr uintptr_t kKRoolBattle = 0x140;
 constexpr uintptr_t kKRoolLife = 0xa0;
 constexpr uintptr_t kKRoolLifeRoot = 0x8;
@@ -485,6 +561,23 @@ constexpr Sig kSigs[] = {
     {0x159d150, 0xb9403808},
     {0x159d158, 0xf9402009},
     {0x120d0, 0x52802028},
+    {0x142ef38, 0x39409408},
+    {0x142ef40, 0x3900941f},
+    {0x60df54, 0x910ee108},
+    {0x60df5c, 0xf9402909},
+    {0x60df94, 0xf940f129},
+    {0x60dfa0, 0xf9400d2a},
+    {0x60e004, 0xb9402120},
+    {0x5f3e30, 0xf940cd09},
+    {0x5f3e44, 0xf9401929},
+    {0x5f3e50, 0x7941712a},
+    {0x57e29c, 0x911a4021},
+    {0x7e9554, 0x9102a260},
+    {0x127770, 0xf9421908},
+    {0x120550, 0xf9414d08},
+    {0x1204d4, 0xf9415908},
+    {0x84b474, 0xf945c908},
+    {0x84b488, 0xf945cd08},
     {0x120dc, 0xb9000008},
     {0x12140, 0x7900c808},
     {0x63a28, 0x39400281},
@@ -581,6 +674,44 @@ constexpr Sig kSigs[] = {
     {0x1515374, 0xb9020e88},
     {0x11a9474, 0xf9409008},
     {0x11a947c, 0x390c8509},
+    {0x6cdfb0, 0x39484008},
+    {0x6cdfc0, 0x529aba42},
+    {0x6cdfc8, 0x72b60ca2},
+    {0x6ce0a0, 0x39484008},
+    {0x6ce0b0, 0x528c9c42},
+    {0x6ce0b8, 0x72bd2b22},
+    {0x150bdb8, 0x529aba42},
+    {0x150bdc0, 0x72b60ca2},
+    {0x150c2c4, 0x528c9c42},
+    {0x150c2cc, 0x72bd2b22},
+    {0x151528c, 0xb9420688},
+    {0x15152b4, 0xb9020688},
+    {0x15152f0, 0xb9420a88},
+    {0x1515318, 0xb9020a88},
+    {0x11a94dc, 0x390c8d09},
+    {0x11a953c, 0x390c9509},
+    {0x1a9680c, 0x9400ffea},
+    {0x1a96908, 0x91220063},
+    {0x1a967f8, 0x52875709},
+    {0x738058, 0xf9402508},
+    {0x73805c, 0xd63f0100},
+    {0x7386e0, 0xf9409908},
+    {0x7386e4, 0xd63f0100},
+    {0x7384e0, 0xf940e108},
+    {0x7384e4, 0xd63f0100},
+    {0x6862f8, 0xf9409908},
+    {0x6862fc, 0xd63f0100},
+    {0x1adc740, 0x97fee8b5},
+    {0x1adc730, 0xf9408408},
+    {0x1adc73c, 0xf9405100},
+    {0x1ad6840, 0x3909f69f},
+    {0x1ad673c, 0x3949f008},
+    {0x1ad6754, 0xf8428c01},
+    {0x1ad68d0, 0xf8448c01},
+    {0x1ad67f4, 0xf9401280},
+    {0x3dc2fc, 0xf9403697},
+    {0x1ad67e8, 0xb9427a88},
+    {0x1a96a48, 0x3949f108},
 };
 const char* const kLayers[] = {
     "GroundLevelStage", "UnderLevelStage",  "LakeLevelStage",   "HillLevelStage",
@@ -619,12 +750,15 @@ volatile bool g_death_view;
 volatile bool g_wall_view;
 volatile bool g_death_fill;
 volatile bool g_input_view;
+volatile bool g_in_moving;
+volatile uint64_t g_move_edges;
 volatile bool g_cps_a, g_cps_b;
 volatile bool g_boss_hp;
 volatile bool g_krool_freeze;
 volatile bool g_inf_chunk;
-volatile bool g_inf_balloon;
-int g_balloon_keep = -1;
+volatile bool g_inf_roll;
+volatile bool g_drop_land;
+volatile bool g_inf_balloon, g_inf_apple, g_inf_melon;
 volatile float g_fc_lx, g_fc_ly, g_fc_rx, g_fc_ry, g_fc_vert;
 volatile uint64_t g_in_btn;
 volatile float g_in_lx, g_in_ly, g_in_rx, g_in_ry;
@@ -1196,7 +1330,7 @@ bool fly_tick(uintptr_t self) {
     return true;
 }
 
-enum Action { kMenu, kSave, kLoad, kReset, kNextLayer, kPrevLayer, kResetToSaved, kNextSlot, kPrevSlot, kFly, kFlyKey, kShops, kTrunk, kNoSave, kDiscDupe, kHealth, kBananza, kBreath, kFreecam, kSpeed, kScenarioReload, kDeathView, kDeathFill, kWallView, kInputView, kCpsA, kCpsB, kBossHp, kKRoolFreeze, kChunkJump, kBalloon, kTravel };
+enum Action { kMenu, kSave, kLoad, kReset, kNextLayer, kPrevLayer, kResetToSaved, kNextSlot, kPrevSlot, kFly, kFlyKey, kShops, kTrunk, kNoSave, kDiscDupe, kHealth, kBananza, kBreath, kFreecam, kSpeed, kScenarioReload, kDeathView, kDeathFill, kWallView, kInputView, kCpsA, kCpsB, kBossHp, kKRoolFreeze, kChunkJump, kBalloon, kApple, kMelon, kInputMove, kMusicOff, kAirRoll, kChunkDrop, kUnbreakable, kTerrainSave, kTravel };
 
 volatile bool g_free_shops = true;
 volatile bool g_shops_dirty = true;
@@ -1205,6 +1339,8 @@ volatile bool g_inf_health;
 volatile bool g_inf_bananza;
 volatile bool g_inf_breath;
 volatile bool g_no_save;
+volatile bool g_music_off;
+volatile bool g_save_terrain;
 volatile bool g_disc_dupe;
 volatile bool g_menu_req;
 volatile bool g_menu_open;
@@ -1258,6 +1394,81 @@ void verdict_toast(uint32_t frames, const DupeStart& st) {
     g_toast_frames = 90;
 }
 
+struct Box { float lo[3], hi[3]; };
+struct TerrainSave { int slot; uintptr_t mgr, heap; Vec3 start; Box path; };
+TerrainSave g_terrain = {-1, 0, 0, {}, {}};
+
+void box_at(Box& b, const Vec3& p) {
+    const float v[3] = {p.x, p.y, p.z};
+    for (int i = 0; i < 3; i++) b.lo[i] = b.hi[i] = v[i];
+}
+
+void box_add(Box& b, const Vec3& p) {
+    const float v[3] = {p.x, p.y, p.z};
+    for (int i = 0; i < 3; i++) {
+        if (v[i] < b.lo[i]) b.lo[i] = v[i];
+        if (v[i] > b.hi[i]) b.hi[i] = v[i];
+    }
+}
+
+void terrain_track(uintptr_t dk) {
+    Vec3 p;
+    if (g_terrain.slot >= 0 && actor_trans(dk, p)) box_add(g_terrain.path, p);
+}
+
+using SaveVoxelFn = bool (*)(uintptr_t, const char* const*, int32_t);
+using RestoreVoxelFn = void (*)(uintptr_t, const float*);
+
+uintptr_t voxel_save_mgr(uintptr_t actor) {
+    if (!readable(actor + game::kActorScene, 8)) return 0;
+    uintptr_t scene = rd<uintptr_t>(actor + game::kActorScene);
+    if (!readable(scene + game::kSceneVoxel, 8)) return 0;
+    uintptr_t vs = rd<uintptr_t>(scene + game::kSceneVoxel);
+    if (!readable(vs, game::kVoxelReady + 1) || !rd<uint8_t>(vs + game::kVoxelReady)) return 0;
+    uintptr_t mgr = rd<uintptr_t>(vs + game::kVoxelSave);
+    if (!writable(mgr + game::kContinualSaved) || !rd<uint8_t>(mgr + game::kInitialSaved)) return 0;
+    return mgr;
+}
+
+bool terrain_save(uintptr_t dk) {
+    uintptr_t mgr = voxel_save_mgr(dk);
+    if (!mgr) return false;
+    g_terrain.slot = -1;
+    uintptr_t vs = rd<uintptr_t>(rd<uintptr_t>(dk + game::kActorScene) + game::kSceneVoxel);
+    const char* stage = rd<const char*>(mgr + game::kSaveStage);
+    Vec3 p;
+    if (!readable(reinterpret_cast<uintptr_t>(stage), 1) || !actor_trans(dk, p)) return false;
+    bool saved = reinterpret_cast<SaveVoxelFn>(g_main + game::kSaveVoxelField)(vs, &stage, rd<int32_t>(mgr + game::kSaveStageId));
+    *reinterpret_cast<volatile uint8_t*>(mgr + game::kContinualSaved) = 0;
+    uintptr_t heap = rd<uintptr_t>(mgr + game::kSaveHeap);
+    if (!saved || !heap) return false;
+    g_terrain = {g_slot, mgr, heap, p, {}};
+    box_at(g_terrain.path, p);
+    return true;
+}
+
+bool terrain_load(uintptr_t dk) {
+    if (g_terrain.slot != g_slot) return false;
+    uintptr_t mgr = voxel_save_mgr(dk);
+    if (!mgr || mgr != g_terrain.mgr || rd<uintptr_t>(mgr + game::kSaveHeap) != g_terrain.heap || rd<uint8_t>(mgr + game::kContinualSaved)) {
+        g_terrain.slot = -1;
+        return false;
+    }
+    uint8_t initial[game::kSaveMapSize];
+    auto* map = reinterpret_cast<volatile uint8_t*>(mgr + game::kInitialMap);
+    auto* saved = reinterpret_cast<volatile uint8_t*>(mgr + game::kContinualMap);
+    for (size_t i = 0; i < game::kSaveMapSize; i++) { initial[i] = map[i]; map[i] = saved[i]; }
+    alignas(16) float box[6];
+    for (int i = 0; i < 3; i++) {
+        box[i] = g_terrain.path.lo[i] - game::kTerrainMargin;
+        box[i + 3] = g_terrain.path.hi[i] + game::kTerrainMargin;
+    }
+    reinterpret_cast<RestoreVoxelFn>(g_main + game::kRestoreVoxelBox)(dk, box);
+    for (size_t i = 0; i < game::kSaveMapSize; i++) map[i] = initial[i];
+    box_at(g_terrain.path, g_terrain.start);
+    return true;
+}
+
 void run_action(int a) {
     refresh_scene_from_dk();
     bool ok = false;
@@ -1275,6 +1486,8 @@ void run_action(int a) {
         sl.pos = p;
         sl.valid = true;
         copy_str(sl.stage, sizeof(sl.stage), current_stage());
+        if (g_save_terrain) terrain_save(dk);
+        else if (g_terrain.slot == g_slot) g_terrain.slot = -1;
         ok = true;
         break;
     }
@@ -1283,6 +1496,7 @@ void run_action(int a) {
         if (!sl.valid || !dk) break;
         const char* st = current_stage();
         if (sl.stage[0] && st && !str_eq(st, sl.stage)) break;
+        if (g_save_terrain) terrain_load(dk);
         if (g_fly.on) { g_fly.pos = sl.pos; ok = true; break; }
         reinterpret_cast<ResetPositionFn>(g_main + game::kResetPlayerPos)(dk, &sl.pos);
         ok = true;
@@ -1343,8 +1557,30 @@ void run_action(int a) {
     case kChunkJump:
         g_inf_chunk = !g_inf_chunk;
         return;
+    case kAirRoll:
+        g_inf_roll = !g_inf_roll;
+        return;
+    case kChunkDrop:
+        g_drop_land = !g_drop_land;
+        return;
+    case kUnbreakable:
+        g_unbreakable = !g_unbreakable;
+        return;
+    case kTerrainSave:
+        g_save_terrain = !g_save_terrain;
+        return;
     case kBalloon:
         g_inf_balloon = !g_inf_balloon;
+        return;
+    case kApple:
+        g_inf_apple = !g_inf_apple;
+        return;
+    case kMelon:
+        g_inf_melon = !g_inf_melon;
+        return;
+    case kInputMove:
+        g_in_moving = true;
+        g_menu_open = false;
         return;
     case kKRoolFreeze:
         g_krool_freeze = !g_krool_freeze;
@@ -1362,6 +1598,9 @@ void run_action(int a) {
         return;
     case kNoSave:
         g_no_save = !g_no_save;
+        return;
+    case kMusicOff:
+        g_music_off = !g_music_off;
         return;
     case kTrunk:
         g_trunk_inf = !g_trunk_inf;
@@ -1454,7 +1693,8 @@ enum : uint64_t {
 };
 constexpr uint64_t kModifier = kRS;
 constexpr uint64_t kComboButtons = kLeft | kUp | kRight | kDown | kMinus | kA | kZL | kZR | kLS;
-constexpr uint64_t kMenuButtons = kLeft | kUp | kRight | kDown | kA | kB | kY;
+constexpr uint64_t kMenuButtons = kLeft | kUp | kRight | kDown | kA | kB | kY | kL | kR;
+constexpr uint64_t kMoveButtons = kA | kB | kY;
 constexpr uint64_t kFlyButtons = kZL | kZR | kR;
 constexpr int kStateSize = 0x28;
 
@@ -1491,6 +1731,8 @@ void on_states(int style, void* out, int count, const uint32_t* idp) {
         g_in_ry = static_cast<float>(*reinterpret_cast<int32_t*>(base + 0x1c)) / 32767.0f;
         if (g_menu_open && !held && g_fly_live && (edges & kMenuButtons))
             __atomic_fetch_or(&g_menu_edges, edges & kMenuButtons, __ATOMIC_RELAXED);
+        if (g_in_moving && !held && g_fly_live && (edges & kMoveButtons))
+            __atomic_fetch_or(&g_move_edges, edges & kMoveButtons, __ATOMIC_RELAXED);
         if (!held && g_fly_live && g_version_ok && (edges & kLS)) g_menu_req = true;
         static bool s_tap, s_tap_spoiled;
         static uint64_t s_tap_start;
@@ -1506,7 +1748,7 @@ void on_states(int style, void* out, int count, const uint32_t* idp) {
         }
         if (!held && (edges & (kLeft | kRight)) && now - g_info_seen < tick_freq() / 5)
             __atomic_fetch_or(&g_info_edges, edges & (kLeft | kRight), __ATOMIC_RELAXED);
-        if (g_freecam && !held && g_fly_live && !g_menu_open) {
+        if (g_freecam && !held && g_fly_live && !g_menu_open && !g_in_moving) {
             auto axis = [&](int off) {
                 float v = static_cast<float>(*reinterpret_cast<int32_t*>(base + off)) / 32767.0f;
                 return (v > 0.15f || v < -0.15f) ? v : 0.0f;
@@ -1520,7 +1762,7 @@ void on_states(int style, void* out, int count, const uint32_t* idp) {
         } else {
             g_fc_lx = 0.0f; g_fc_ly = 0.0f; g_fc_rx = 0.0f; g_fc_ry = 0.0f; g_fc_vert = 0.0f; g_fc_fast = false;
         }
-        if (g_fly.on && !held && g_fly_live && !g_freecam) {
+        if (g_fly.on && !held && g_fly_live && !g_freecam && !g_in_moving) {
             float sx = static_cast<float>(*reinterpret_cast<int32_t*>(base + 0x10)) / 32767.0f;
             float sy = static_cast<float>(*reinterpret_cast<int32_t*>(base + 0x14)) / 32767.0f;
             g_fly_lx = (sx > 0.15f || sx < -0.15f) ? sx : 0.0f;
@@ -1539,13 +1781,18 @@ void on_states(int style, void* out, int count, const uint32_t* idp) {
             *reinterpret_cast<uint64_t*>(base + i * kStateSize + 8) &= ~kFlyButtons;
     static uint64_t s_menu_hold[5][2];
     uint64_t& menu_hold = s_menu_hold[style][slot];
-    bool menu_live = g_menu_open && !held && g_fly_live;
+    bool menu_live = (g_menu_open || g_in_moving) && !held && g_fly_live;
     if (menu_live) menu_hold = btn & kMenuButtons;
     else menu_hold &= btn;
     uint64_t menu_mask = (menu_live ? kMenuButtons : 0) | menu_hold | (g_version_ok && g_fly_live ? kLS : 0);
     if (menu_mask)
         for (int i = 0; i < count; i++)
             *reinterpret_cast<uint64_t*>(base + i * kStateSize + 8) &= ~menu_mask;
+    if (g_in_moving && menu_live)
+        for (int i = 0; i < count; i++) {
+            *reinterpret_cast<int32_t*>(base + i * kStateSize + 0x10) = 0;
+            *reinterpret_cast<int32_t*>(base + i * kStateSize + 0x14) = 0;
+        }
     bool cam_live = g_freecam && g_version_ok && g_fly_live && !g_menu_open;
     static uint64_t s_cam_hold[5][2];
     uint64_t& cam_hold = s_cam_hold[style][slot];
@@ -1706,7 +1953,29 @@ void install() {
     patch_class_slot(game::kFixMapPartsVtable, 0x28, game::kFixMapPartsInit, reinterpret_cast<uintptr_t>(&fixmap_init_hook));
     patch_class_slot(game::kWallPartsVtable, 0x28, game::kWallPartsInit, reinterpret_cast<uintptr_t>(&wallparts_init_hook));
     patch_class_slot(game::kLayer3DVtable, 0x68, game::kLayerStepEnd, reinterpret_cast<uintptr_t>(&layer_step_hook));
+    patch_class_slot(game::kBusVtable, 0x90, game::kBusSetVolume, reinterpret_cast<uintptr_t>(&bus_volume_hook));
     patch_class_slot(game::kKRoolVtable, 0x58, game::kKRoolMovement, reinterpret_cast<uintptr_t>(&krool_movement_hook));
+    void (*const chunk_thunks[])() = {chunk_msg_thunk_0, chunk_msg_thunk_1, chunk_msg_thunk_2, chunk_msg_thunk_3,
+                                      chunk_msg_thunk_4, chunk_msg_thunk_5, chunk_msg_thunk_6, chunk_msg_thunk_7,
+                                      chunk_msg_thunk_8, chunk_msg_thunk_9, chunk_msg_thunk_10};
+    for (size_t i = 0; i < sizeof(chunk_thunks) / sizeof(chunk_thunks[0]); i++) {
+        uintptr_t slot = g_main + game::kChunkVtable + game::kChunkMsgSlots[i][0];
+        if (!writable(slot) || rd<uintptr_t>(slot) != g_main + game::kChunkMsgSlots[i][1]) continue;
+        g_chunk_orig[i] = rd<uintptr_t>(slot);
+        write_ptr(slot, reinterpret_cast<uintptr_t>(chunk_thunks[i]));
+    }
+    for (size_t i = 0; i < 4; i++) g_throw_break_lr[i] = g_main + game::kThrowBreakReturns[i];
+    struct { uintptr_t off, orig; uintptr_t* save; void (*thunk)(); } const chunk_breaks[] = {
+        {0x48, game::kChunkKill, &g_chunk_kill_orig, chunk_kill_thunk},
+        {0x130, game::kChunkDestroy, &g_chunk_destroy_orig, chunk_destroy_thunk},
+        {0x1c0, game::kChunkHitEffect, &g_chunk_hitfx_orig, chunk_hitfx_thunk},
+    };
+    for (const auto& b : chunk_breaks) {
+        uintptr_t slot = g_main + game::kChunkVtable + b.off;
+        if (!writable(slot) || rd<uintptr_t>(slot) != g_main + b.orig) continue;
+        *b.save = rd<uintptr_t>(slot);
+        write_ptr(slot, reinterpret_cast<uintptr_t>(b.thunk));
+    }
 
     NpadFn volatile real[5] = {&sdk_npad_dual, &sdk_npad_fullkey, &sdk_npad_left, &sdk_npad_right, &sdk_npad_handheld};
     for (int i = 0; i < 5; i++) {
@@ -1972,42 +2241,184 @@ uintptr_t gamedata_mgr(uintptr_t dk) {
     return readable(mgr, 0x218) ? mgr : 0;
 }
 
-void balloon_tick(uintptr_t dk) {
-    if (!g_inf_balloon) {
-        g_balloon_keep = -1;
-        return;
+struct Stock { volatile bool* on; uintptr_t count, rush_add; uint32_t hash; uintptr_t hud_dirty; int keep; };
+Stock g_stocks[] = {
+    {&g_inf_balloon, game::kBalloonCount, game::kRushBalloonAdd, game::kBalloonHash, game::kHudBalloonDirty, -1},
+    {&g_inf_apple, game::kAppleCount, game::kRushAppleAdd, game::kAppleHash, game::kHudAppleDirty, -1},
+    {&g_inf_melon, game::kMelonCount, game::kRushMelonAdd, game::kMelonHash, game::kHudMelonDirty, -1},
+};
+
+void stock_tick(uintptr_t dk) {
+    uintptr_t mgr = 0;
+    uintptr_t hud = 0;
+    for (Stock& st : g_stocks) {
+        if (!*st.on) {
+            st.keep = -1;
+            continue;
+        }
+        if (!mgr) mgr = gamedata_mgr(dk);
+        if (!mgr) return;
+        int n = reinterpret_cast<int (*)(uintptr_t)>(g_main + st.count)(mgr);
+        if (st.keep < 0) st.keep = n > 0 ? n : 1;
+        if (n > st.keep) st.keep = n;
+        if (n >= st.keep) continue;
+        if (rd<uint8_t>(mgr + 0x210)) {
+            reinterpret_cast<void (*)(uintptr_t, int)>(g_main + st.rush_add)(mgr, st.keep - n);
+        } else {
+            uintptr_t gdm = rd<uintptr_t>(mgr + 0x8);
+            if (!readable(gdm, 0x168)) continue;
+            reinterpret_cast<void (*)(uintptr_t, int, uint32_t)>(g_main + game::kSetGameDataInt)(gdm, st.keep, st.hash);
+            *reinterpret_cast<volatile uint8_t*>(mgr + 0x10) = 1;
+        }
+        if (!hud) {
+            uintptr_t lh = scene_object(dk, 12);
+            if (!readable(lh, 0x128) || rd<uintptr_t>(lh) != g_main + game::kLayoutHolderVtable) continue;
+            hud = rd<uintptr_t>(lh + 0x120);
+            if (!readable(hud, 0x328) || rd<uintptr_t>(hud) != g_main + game::kMainHudVtable) hud = 0;
+        }
+        if (hud) *reinterpret_cast<volatile uint8_t*>(hud + st.hud_dirty) = 1;
     }
-    uintptr_t mgr = gamedata_mgr(dk);
-    if (!mgr) return;
-    int n = reinterpret_cast<int (*)(uintptr_t)>(g_main + game::kBalloonCount)(mgr);
-    if (g_balloon_keep < 0) g_balloon_keep = n > 0 ? n : 1;
-    if (n > g_balloon_keep) g_balloon_keep = n;
-    if (n >= g_balloon_keep) return;
-    if (rd<uint8_t>(mgr + 0x210)) {
-        reinterpret_cast<void (*)(uintptr_t, int)>(g_main + game::kRushBalloonAdd)(mgr, g_balloon_keep - n);
-    } else {
-        uintptr_t gdm = rd<uintptr_t>(mgr + 0x8);
-        if (!readable(gdm, 0x168)) return;
-        reinterpret_cast<void (*)(uintptr_t, int, uint32_t)>(g_main + game::kSetGameDataInt)(gdm, g_balloon_keep, game::kBalloonHash);
-        *reinterpret_cast<volatile uint8_t*>(mgr + 0x10) = 1;
-    }
-    uintptr_t lh = scene_object(dk, 12);
-    if (!readable(lh, 0x128) || rd<uintptr_t>(lh) != g_main + game::kLayoutHolderVtable) return;
-    uintptr_t hud = rd<uintptr_t>(lh + 0x120);
-    if (readable(hud, game::kHudBalloonDirty + 1) && rd<uintptr_t>(hud) == g_main + game::kMainHudVtable)
-        *reinterpret_cast<volatile uint8_t*>(hud + game::kHudBalloonDirty) = 1;
 }
 
-void chunk_jump_tick(uintptr_t dk) {
-    if (!g_inf_chunk || !readable(dk + game::kDkStates, 8)) return;
+constexpr int kChunkJumpRelease = 10;
+
+void air_tick(uintptr_t dk) {
+    static uintptr_t s_held;
+    static uint8_t s_ready, s_jumping;
+    static int s_since_chunk_jump = kChunkJumpRelease + 1;
+    if ((!g_inf_chunk && !g_inf_roll && !g_drop_land) || !readable(dk + game::kDkStates, 8)) { s_held = 0; return; }
     uintptr_t states = rd<uintptr_t>(dk + game::kDkStates);
     if (!readable(states + game::kStateChunkJump, 8)) return;
     uintptr_t s = rd<uintptr_t>(states + game::kStateChunkJump);
     if (!readable(s, 0x58) || rd<uintptr_t>(s) != g_main + game::kChunkJumpVtable || rd<uintptr_t>(s + game::kStateHost) != dk) return;
     uintptr_t hold = rd<uintptr_t>(s + game::kChunkJumpHold);
     uintptr_t in = rd<uintptr_t>(s + game::kChunkJumpInput);
-    if (!readable(hold, game::kHoldObject + 8) || !rd<uintptr_t>(hold + game::kHoldObject)) return;
-    if (writable(in + game::kChunkJumpReady)) *reinterpret_cast<volatile uint8_t*>(in + game::kChunkJumpReady) = 1;
+    if (!writable(in + game::kAirRollReady)) return;
+    auto flag = [in](uintptr_t off) -> volatile uint8_t& { return *reinterpret_cast<volatile uint8_t*>(in + off); };
+    uintptr_t held = readable(hold, game::kHoldObject + 8) ? rd<uintptr_t>(hold + game::kHoldObject) : 0;
+    uint8_t ready = flag(game::kChunkJumpReady);
+    uintptr_t js = rd<uintptr_t>(states + game::kStateJump);
+    uint8_t jumping = readable(js, 0x20) && rd<uintptr_t>(js) == g_main + game::kJumpStateVtable ? rd<uint8_t>(js + game::kStateActive) : 0;
+    if (s_held && ((s_ready && !ready) || (!s_jumping && jumping))) s_since_chunk_jump = 0;
+    else if (s_since_chunk_jump <= kChunkJumpRelease) s_since_chunk_jump++;
+    if (g_drop_land && s_held && !held && s_since_chunk_jump > kChunkJumpRelease)
+        for (uintptr_t off : game::kLandingFlags) flag(off) = 1;
+    if (g_inf_chunk && held) flag(game::kChunkJumpReady) = 1;
+    if (g_inf_roll) flag(game::kAirRollReady) = 1;
+    s_held = held;
+    s_jumping = jumping;
+    s_ready = flag(game::kChunkJumpReady);
+}
+
+using BusVolumeFn = void (*)(uintptr_t, float);
+
+constexpr int kBgmBusMax = 8;
+constexpr int kBusVolumeSlots = 64;
+constexpr int kBusTreeMax = 256;
+constexpr int kBusTreeDepth = 32;
+constexpr int kMusicRefreshFrames = 60;
+
+struct BusVolume { uintptr_t bus; float volume; };
+BusVolume g_bus_volume[kBusVolumeSlots];
+volatile int g_bus_volume_lock;
+uintptr_t g_bgm_bus[kBgmBusMax];
+volatile int g_bgm_count;
+bool g_music_applied;
+
+void bus_volume_lock() { while (__atomic_exchange_n(&g_bus_volume_lock, 1, __ATOMIC_ACQUIRE)) {} }
+void bus_volume_unlock() { __atomic_store_n(&g_bus_volume_lock, 0, __ATOMIC_RELEASE); }
+
+void bus_volume_store(uintptr_t bus, float volume) {
+    bus_volume_lock();
+    int free_slot = -1;
+    for (int i = 0; i < kBusVolumeSlots; i++) {
+        if (g_bus_volume[i].bus == bus) { g_bus_volume[i].volume = volume; bus_volume_unlock(); return; }
+        if (!g_bus_volume[i].bus && free_slot < 0) free_slot = i;
+    }
+    if (free_slot >= 0) g_bus_volume[free_slot] = {bus, volume};
+    bus_volume_unlock();
+}
+
+float bus_volume_saved(uintptr_t bus) {
+    float v = 1.0f;
+    bus_volume_lock();
+    for (const auto& e : g_bus_volume)
+        if (e.bus == bus) v = e.volume;
+    bus_volume_unlock();
+    return v;
+}
+
+bool is_bgm_bus(uintptr_t bus) {
+    int n = g_bgm_count;
+    for (int i = 0; i < n && i < kBgmBusMax; i++)
+        if (g_bgm_bus[i] == bus) return true;
+    return false;
+}
+
+void bus_set_volume(uintptr_t bus, float volume) { reinterpret_cast<BusVolumeFn>(g_main + game::kBusSetVolume)(bus, volume); }
+
+extern "C" HIDDEN void bus_volume_hook(uintptr_t bus, float volume) {
+    bus_volume_store(bus, volume);
+    if (g_version_ok && g_music_off && is_bgm_bus(bus)) volume = 0.0f;
+    bus_set_volume(bus, volume);
+}
+
+uintptr_t audio_bus(int32_t id) {
+    uintptr_t var = rd<uintptr_t>(g_main + game::kGotAudioSystem);
+    if (!readable(var, 8)) return 0;
+    uintptr_t sys = rd<uintptr_t>(var);
+    if (!readable(sys + game::kAudioBusManager, 8)) return 0;
+    uintptr_t mgr = rd<uintptr_t>(sys + game::kAudioBusManager);
+    if (!readable(mgr + game::kBusArray, 8)) return 0;
+    uint32_t idx = uint32_t(id) & 0x3fff;
+    uintptr_t bus = rd<uintptr_t>(mgr + game::kBusArray) + idx * game::kBusSize;
+    if (!readable(bus, game::kBusSize) || rd<uint16_t>(bus + game::kBusIdCheck) != idx || rd<uintptr_t>(bus) != g_main + game::kBusVtable) return 0;
+    return bus;
+}
+
+int bgm_buses(uintptr_t* out) {
+    uintptr_t var = rd<uintptr_t>(g_main + game::kAudioMixerVar);
+    if (!readable(var + game::kAudioMixer, 8)) return 0;
+    uintptr_t mixer = rd<uintptr_t>(var + game::kAudioMixer);
+    if (!readable(mixer + game::kBusNameTree, 8) || !rd<uint8_t>(mixer)) return 0;
+    uintptr_t stack[kBusTreeDepth];
+    int depth = 0, seen = 0, n = 0;
+    uintptr_t root = rd<uintptr_t>(mixer + game::kBusNameTree);
+    if (root) stack[depth++] = root;
+    while (depth > 0 && seen++ < kBusTreeMax) {
+        uintptr_t node = stack[--depth];
+        if (!readable(node, 0x24)) continue;
+        uintptr_t key = rd<uintptr_t>(node + 0x18);
+        if (n < kBgmBusMax && readable(key, 4) && rd<char>(key) == 'B' && rd<char>(key + 1) == 'g' && rd<char>(key + 2) == 'm') {
+            uintptr_t bus = audio_bus(rd<int32_t>(node + 0x20));
+            if (bus) out[n++] = bus;
+        }
+        for (int k = 0; k < 2; k++) {
+            uintptr_t child = rd<uintptr_t>(node + k * 8);
+            if (child && depth < kBusTreeDepth) stack[depth++] = child;
+        }
+    }
+    return n;
+}
+
+void music_tick() {
+    static int s_frames;
+    bool want = g_music_off;
+    if (!want && !g_music_applied) return;
+    if (want == g_music_applied && ++s_frames < kMusicRefreshFrames) return;
+    s_frames = 0;
+    if (want) {
+        uintptr_t buses[kBgmBusMax];
+        int n = bgm_buses(buses);
+        for (int i = 0; i < n; i++) g_bgm_bus[i] = buses[i];
+        g_bgm_count = n;
+        for (int i = 0; i < n; i++) bus_set_volume(buses[i], 0.0f);
+    } else {
+        int n = g_bgm_count;
+        g_bgm_count = 0;
+        for (int i = 0; i < n && i < kBgmBusMax; i++) bus_set_volume(g_bgm_bus[i], bus_volume_saved(g_bgm_bus[i]));
+    }
+    g_music_applied = want;
 }
 
 void trunk_tick(uintptr_t dk) {
@@ -2068,20 +2479,28 @@ const MenuItem kMenuItems[] = {
     {u"Health", kHealth, &g_inf_health, -1, 0},
     {u"Bananza", kBananza, &g_inf_bananza, -1, 0},
     {u"Balloons", kBalloon, &g_inf_balloon, -1, 0},
+    {u"Apple Juice", kApple, &g_inf_apple, -1, 0},
+    {u"Melon Juice", kMelon, &g_inf_melon, -1, 0},
     {u"Infinite trunk", kTrunk, &g_trunk_inf, -1, 0},
     {u"Infinite breath", kBreath, &g_inf_breath, -1, 0},
     {u"Levitate (tap L)", kFlyKey, &g_fly_key, -1, 0},
     {u"Disc dupe trainer", kDiscDupe, &g_disc_dupe, -1, 0},
     {u"Freeze K. Rool", kKRoolFreeze, &g_krool_freeze, -1, 0},
     {u"Infinite chunk jumps", kChunkJump, &g_inf_chunk, -1, 0},
+    {u"Infinite air rolls", kAirRoll, &g_inf_roll, -1, 0},
+    {u"Chunk drop resets air", kChunkDrop, &g_drop_land, -1, 0},
+    {u"Unbreakable chunks", kUnbreakable, &g_unbreakable, -1, 0},
+    {u"Savestate terrain", kTerrainSave, &g_save_terrain, -1, 0},
     {u"Free shops", kShops, &g_free_shops, -1, 0},
     {u"No saving", kNoSave, &g_no_save, -1, 0},
+    {u"Music off", kMusicOff, &g_music_off, -1, 0},
     {u"Freecam", kFreecam, &g_freecam, -1, 0},
     {u"Speed display", kSpeed, &g_speed, -1, 0},
     {u"Death plane", kDeathView, &g_death_view, -1, 0},
     {u"Death plane fill", kDeathFill, &g_death_fill, -1, 0},
     {u"Invisible walls", kWallView, &g_wall_view, -1, 0},
     {u"Input display", kInputView, &g_input_view, -1, 0},
+    {u"Move input display", kInputMove, nullptr, -1, 0},
     {u"A CPS", kCpsA, &g_cps_a, -1, 0},
     {u"B CPS", kCpsB, &g_cps_b, -1, 0},
     {u"Boss HP", kBossHp, &g_boss_hp, -1, 0},
@@ -2160,21 +2579,21 @@ const MenuItem kMenuItems[] = {
 constexpr int kMenuCount = sizeof(kMenuItems) / sizeof(kMenuItems[0]);
 struct MenuPage { const char16_t* title; int first; int count; };
 const MenuPage kMenuPages[] = {
-    {u"Infinite", 0, 3},
-    {u"Elephant", 3, 2},
-    {u"Practice", 5, 4},
-    {u"Game", 9, 2},
-    {u"Display", 11, 9},
-    {u"Travel", 20, 21},
-    {u"Scenario", 41, 2},
-    {u"Bananzas", 43, 5},
-    {u"DK skills", 48, 10},
-    {u"Chunk skills", 58, 3},
-    {u"Kong skills", 61, 4},
-    {u"Zebra skills", 65, 5},
-    {u"Ostrich skills", 70, 4},
-    {u"Elephant skills", 74, 5},
-    {u"Snake skills", 79, 5},
+    {u"Infinite", 0, 5},
+    {u"Elephant", 5, 2},
+    {u"Practice", 7, 8},
+    {u"Game", 15, 3},
+    {u"Display", 18, 10},
+    {u"Travel", 28, 21},
+    {u"Scenario", 49, 2},
+    {u"Bananzas", 51, 5},
+    {u"DK skills", 56, 10},
+    {u"Chunk skills", 66, 3},
+    {u"Kong skills", 69, 4},
+    {u"Zebra skills", 73, 5},
+    {u"Ostrich skills", 78, 4},
+    {u"Elephant skills", 82, 5},
+    {u"Snake skills", 87, 5},
 };
 constexpr int kMenuWindow = 3;
 constexpr int kPageCount = sizeof(kMenuPages) / sizeof(kMenuPages[0]);
@@ -2626,7 +3045,6 @@ void wall_lock() { while (__atomic_exchange_n(&g_wall_lock, 1, __ATOMIC_ACQUIRE)
 void wall_unlock() { __atomic_store_n(&g_wall_lock, 0, __ATOMIC_RELEASE); }
 
 float dot3(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-Vec3 cross3(const Vec3& a, const Vec3& b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
 float fabs1(float v) { return v < 0.0f ? -v : v; }
 
 bool unit3(Vec3& v) {
@@ -3092,13 +3510,14 @@ void menu_tick(uintptr_t dk) {
     bool req = g_menu_req;
     g_menu_req = false;
     uint64_t e = __atomic_exchange_n(&g_menu_edges, 0, __ATOMIC_RELAXED);
+    if (g_in_moving) req = false;
     if (req) {
         g_menu_open = !g_menu_open;
         if (g_menu_open) { g_toast_frames = 0; e = 0; }
     }
     if (g_menu_open && (e & kB)) { g_menu_open = false; e = 0; }
     bool speed_shown = (g_speed && g_spd.ready) || (g_death_view && g_dth.ready) || g_cps_a || g_cps_b || (g_boss_hp && g_boss.ready);
-    if (!g_menu_open && g_toast_frames <= 0 && !speed_shown) {
+    if (!g_menu_open && g_toast_frames <= 0 && !speed_shown && !g_in_moving) {
         if (g_menu.pane) hud_restore();
         return;
     }
@@ -3121,16 +3540,16 @@ void menu_tick(uintptr_t dk) {
         int pg = page_of(g_menu.cursor);
         if (e & kUp) g_menu.cursor = (g_menu.cursor + kMenuCount - 1) % kMenuCount;
         if (e & kDown) g_menu.cursor = (g_menu.cursor + 1) % kMenuCount;
-        if (e & kLeft) g_menu.cursor = kMenuPages[(pg + kPageCount - 1) % kPageCount].first;
-        if (e & kRight) g_menu.cursor = kMenuPages[(pg + 1) % kPageCount].first;
+        if (e & kL) g_menu.cursor = kMenuPages[(pg + kPageCount - 1) % kPageCount].first;
+        if (e & kR) g_menu.cursor = kMenuPages[(pg + 1) % kPageCount].first;
         const MenuItem& it = kMenuItems[g_menu.cursor];
         g_menu_dk = dk;
         if (it.skill >= 0) {
-            if (e & kA) skill_step(dk, it, 1);
-            if (e & kY) skill_step(dk, it, -1);
+            if (e & (kA | kRight)) skill_step(dk, it, 1);
+            if (e & (kY | kLeft)) skill_step(dk, it, -1);
         } else if (it.skill == -2) {
-            if (e & kA) scenario_step(1);
-            if (e & kY) scenario_step(-1);
+            if (e & (kA | kRight)) scenario_step(1);
+            if (e & (kY | kLeft)) scenario_step(-1);
         } else if (it.skill == -4) {
             if (e & kA) bananza_toggle(dk, it.max);
         } else if (it.skill == -3) {
@@ -3146,6 +3565,12 @@ void menu_tick(uintptr_t dk) {
             if (!g_menu_open) { hud_restore(); return; }
         }
         menu_build(text_room(p));
+    } else if (g_in_moving) {
+        g_menu.len = 0;
+        put(u"Moving the input display\nStick/D-pad: move  A: done  Y: corner");
+        int room = text_room(p);
+        if (g_menu.len > room) g_menu.len = room > 0 ? room : 0;
+        g_menu.text[g_menu.len] = 0;
     } else if (g_toast_frames > 0) {
         g_toast_frames = g_toast_frames - 1;
         toast_build(text_room(p));
@@ -3158,7 +3583,7 @@ void menu_tick(uintptr_t dk) {
 }
 
 namespace {
-#define PRACTONE_VERSION u"0.3.2"
+#define PRACTONE_VERSION u"0.4.0"
 
 struct InfoPage { const char16_t* box[3]; };
 const InfoPage kInfoPages[] = {
@@ -3472,15 +3897,9 @@ void freecam_apply(uintptr_t poser, uintptr_t cam) {
     d[3] = at.x; d[4] = at.y; d[5] = at.z;
 }
 
-struct ViewSnap { Vec3 pos, at, up; float fovy; };
-ViewSnap g_view;
-volatile bool g_view_ok;
-constexpr float kPi = 3.14159265f;
-constexpr float kAspect = 16.0f / 9.0f;
-constexpr float kNear = 1.0f;
-constexpr float kFar = 1000000.0f;
 constexpr int kDeathStaleFrames = 20;
-constexpr float kDeathLineWidth = 2.0f;
+constexpr float kDeathLineWidth = 4.0f;
+constexpr float kRibbonPull = 0.002f;
 alignas(16) const float kDeathColor[4] = {1.0f, 0.15f, 0.1f, 1.0f};
 alignas(16) const float kWallColor[4] = {1.0f, 0.85f, 0.1f, 1.0f};
 alignas(16) const float kFillColor[4] = {1.0f, 0.1f, 0.05f, 0.3f};
@@ -3490,53 +3909,6 @@ constexpr uint8_t kDepthGreaterEqual = 7;
 constexpr int kImmPositionSlot = 4;
 constexpr int kImmColorSlot = 3;
 constexpr size_t kRenderStateSize = 0x80;
-
-void view_capture(uintptr_t poser, uintptr_t cam) {
-    if (!g_death_view && !g_wall_view) { g_view_ok = false; return; }
-    if (!readable(cam, 0x5c) || !readable(poser, game::kPoserFovy + 4)) return;
-    auto* f = reinterpret_cast<const float*>(cam);
-    g_view.pos = {f[0x38 / 4], f[0x3c / 4], f[0x40 / 4]};
-    g_view.at = {f[0x44 / 4], f[0x48 / 4], f[0x4c / 4]};
-    g_view.up = {f[0x50 / 4], f[0x54 / 4], f[0x58 / 4]};
-    g_view.fovy = rd<float>(poser + game::kPoserFovy);
-    g_view_ok = true;
-}
-
-void sin_cos(float a, float& s, float& c) {
-    float a2 = a * a;
-    s = a * (1.0f - a2 / 6.0f * (1.0f - a2 / 20.0f * (1.0f - a2 / 42.0f)));
-    c = 1.0f - a2 / 2.0f * (1.0f - a2 / 12.0f * (1.0f - a2 / 30.0f * (1.0f - a2 / 56.0f)));
-}
-
-bool view_matrices(float* v, float* pr) {
-    ViewSnap s = g_view;
-    Vec3 z = {s.pos.x - s.at.x, s.pos.y - s.at.y, s.pos.z - s.at.z};
-    if (!unit3(z)) return false;
-    Vec3 x = cross3(s.up, z);
-    if (!unit3(x)) {
-        x = cross3({0.0f, 1.0f, 0.0f}, z);
-        if (!unit3(x)) return false;
-    }
-    Vec3 y = cross3(z, x);
-    const Vec3* rows[3] = {&x, &y, &z};
-    for (int r = 0; r < 3; r++) {
-        v[r * 4] = rows[r]->x;
-        v[r * 4 + 1] = rows[r]->y;
-        v[r * 4 + 2] = rows[r]->z;
-        v[r * 4 + 3] = -dot3(*rows[r], s.pos);
-    }
-    float fovy = s.fovy > 1.0f && s.fovy < 170.0f ? s.fovy : 45.0f;
-    float sn, cs;
-    sin_cos(fovy * (kPi / 360.0f), sn, cs);
-    float f = cs / sn;
-    for (int i = 0; i < 16; i++) pr[i] = 0.0f;
-    pr[0] = f / kAspect;
-    pr[5] = f;
-    pr[10] = -kFar / (kFar - kNear);
-    pr[11] = -kFar * kNear / (kFar - kNear);
-    pr[14] = -1.0f;
-    return true;
-}
 
 using DevBeginFn = void (*)(uintptr_t, const float*, const float*);
 using DevLineFn = void (*)(uintptr_t, const Vec3*, const Vec3*, const float*, float);
@@ -3613,53 +3985,202 @@ struct ImmDraw {
         reinterpret_cast<DevUniformRawFn>(g_main + game::kDevUniformRaw)(loc, ctx, 12, v);
         draw(cmd, kNvnTriangles, 0, 3);
     }
+    void ribbon(const Vec3& a, const Vec3& b, const Vec3& eye, float spread) const {
+        Vec3 d = {b.x - a.x, b.y - a.y, b.z - a.z};
+        Vec3 ends[2] = {a, b}, side[2];
+        for (int k = 0; k < 2; k++) {
+            Vec3 to = {ends[k].x - eye.x, ends[k].y - eye.y, ends[k].z - eye.z};
+            float dist = fsqrt(dot3(to, to));
+            Vec3 s = {d.y * to.z - d.z * to.y, d.z * to.x - d.x * to.z, d.x * to.y - d.y * to.x};
+            float len = fsqrt(dot3(s, s));
+            if (dist <= 0.0f || len <= 1e-6f) return;
+            float w = spread * dist / len;
+            side[k] = {s.x * w, s.y * w, s.z * w};
+            ends[k] = {ends[k].x - to.x * kRibbonPull, ends[k].y - to.y * kRibbonPull, ends[k].z - to.z * kRibbonPull};
+        }
+        Vec3 a0 = {ends[0].x - side[0].x, ends[0].y - side[0].y, ends[0].z - side[0].z};
+        Vec3 a1 = {ends[0].x + side[0].x, ends[0].y + side[0].y, ends[0].z + side[0].z};
+        Vec3 b0 = {ends[1].x - side[1].x, ends[1].y - side[1].y, ends[1].z - side[1].z};
+        Vec3 b1 = {ends[1].x + side[1].x, ends[1].y + side[1].y, ends[1].z + side[1].z};
+        tri(a0, a1, b1);
+        tri(a0, b1, b0);
+    }
 };
 
-void draw_fills(uintptr_t ctx, uintptr_t holder, const DeathLines& L, int nt) {
+void draw_overlay(uintptr_t ctx, uintptr_t holder, const DeathLines& L, int n, int nd, int nt, const float* view, float spread) {
     ImmDraw d;
     if (!d.init(ctx, holder)) return;
-    d.color(kFillColor);
-    for (int i = 0; i < nt; i++) d.tri(L.t[i * 3], L.t[i * 3 + 1], L.t[i * 3 + 2]);
+    if (nt > 0) {
+        d.color(kFillColor);
+        for (int i = 0; i < nt; i++) d.tri(L.t[i * 3], L.t[i * 3 + 1], L.t[i * 3 + 2]);
+    }
+    Vec3 eye = {-(view[0] * view[3] + view[4] * view[7] + view[8] * view[11]),
+                -(view[1] * view[3] + view[5] * view[7] + view[9] * view[11]),
+                -(view[2] * view[3] + view[6] * view[7] + view[10] * view[11])};
+    for (int i = 0; i < n; i++) {
+        if (i == 0 || i == nd) d.color(i < nd ? kDeathColor : kWallColor);
+        d.ribbon(L.p[i * 2], L.p[i * 2 + 1], eye, spread);
+    }
 }
 
-void fill_draw_scene(uintptr_t info) {
+using SetTargetsFn = void (*)(uintptr_t, int, const uintptr_t*, const uintptr_t*, uintptr_t, uintptr_t);
+using SetRectFn = void (*)(uintptr_t, int, int, int, int);
+using TextureSizeFn = int (*)(uintptr_t);
+
+constexpr int kMaxColorTargets = 8;
+constexpr size_t kTextureViewSize = 0x40;
+constexpr int kTrackedCmds = 8;
+constexpr int kOverlayFallbackHeight = 1080;
+
+SetTargetsFn g_set_targets;
+
+int texture_width(uintptr_t tex) { return reinterpret_cast<TextureSizeFn>(rd<uintptr_t>(rd<uintptr_t>(g_main + game::kGotTextureWidth)))(tex); }
+int texture_height(uintptr_t tex) { return reinterpret_cast<TextureSizeFn>(rd<uintptr_t>(rd<uintptr_t>(g_main + game::kGotTextureHeight)))(tex); }
+
+struct TargetSet {
+    int n;
+    uintptr_t color[kMaxColorTargets];
+    uintptr_t depth;
+    bool has_views;
+    bool view_ok[kMaxColorTargets];
+    bool depth_view_ok;
+    alignas(16) uint8_t view[kMaxColorTargets][kTextureViewSize];
+    alignas(16) uint8_t depth_view[kTextureViewSize];
+
+    void store(int count, const uintptr_t* colors, const uintptr_t* views, uintptr_t d, uintptr_t dv) {
+        n = count < 0 ? 0 : count > kMaxColorTargets ? kMaxColorTargets : count;
+        has_views = views != nullptr;
+        for (int i = 0; i < n; i++) {
+            color[i] = colors ? colors[i] : 0;
+            uintptr_t v = views ? views[i] : 0;
+            view_ok[i] = v != 0;
+            if (v) memcpy(view[i], reinterpret_cast<const void*>(v), kTextureViewSize);
+        }
+        depth = d;
+        depth_view_ok = dv != 0;
+        if (dv) memcpy(depth_view, reinterpret_cast<const void*>(dv), kTextureViewSize);
+    }
+    void bind(uintptr_t cmd, int limit) const {
+        int count = n < limit ? n : limit;
+        uintptr_t c[kMaxColorTargets], v[kMaxColorTargets];
+        for (int i = 0; i < count; i++) {
+            c[i] = color[i];
+            v[i] = view_ok[i] ? reinterpret_cast<uintptr_t>(view[i]) : 0;
+        }
+        g_set_targets(cmd, count, c, has_views ? v : nullptr, depth, depth_view_ok ? reinterpret_cast<uintptr_t>(depth_view) : 0);
+    }
+    int fit_view(uintptr_t cmd) const {
+        uintptr_t tex = n > 0 && color[0] ? color[0] : depth;
+        int w = tex ? texture_width(tex) : 0, h = tex ? texture_height(tex) : 0;
+        if (w <= 0 || h <= 0) return 0;
+        reinterpret_cast<SetRectFn>(rd<uintptr_t>(rd<uintptr_t>(g_main + game::kGotSetViewport)))(cmd, 0, 0, w, h);
+        reinterpret_cast<SetRectFn>(rd<uintptr_t>(rd<uintptr_t>(g_main + game::kGotSetScissor)))(cmd, 0, 0, w, h);
+        return h;
+    }
+};
+
+struct CmdTargets {
+    uintptr_t cmd;
+    uint32_t cur_frame, scene_frame;
+    int scene_area;
+    bool has_cur, has_scene;
+    TargetSet cur, scene;
+};
+
+CmdTargets g_cmd_targets[kTrackedCmds];
+int g_cmd_next;
+volatile uint32_t g_scene_frame;
+volatile int g_targets_lock;
+
+void targets_lock() { while (__atomic_exchange_n(&g_targets_lock, 1, __ATOMIC_ACQUIRE)) {} }
+void targets_unlock() { __atomic_store_n(&g_targets_lock, 0, __ATOMIC_RELEASE); }
+
+CmdTargets* cmd_targets(uintptr_t cmd, bool add) {
+    for (auto& e : g_cmd_targets)
+        if (e.cmd == cmd) return &e;
+    if (!add) return nullptr;
+    CmdTargets& e = g_cmd_targets[g_cmd_next];
+    g_cmd_next = (g_cmd_next + 1) % kTrackedCmds;
+    e.cmd = cmd;
+    e.has_cur = e.has_scene = false;
+    return &e;
+}
+
+extern "C" HIDDEN void set_targets_hook(uintptr_t cmd, int n, const uintptr_t* colors, const uintptr_t* views, uintptr_t depth, uintptr_t depth_view) {
+    g_set_targets(cmd, n, colors, views, depth, depth_view);
+    if (!g_death_view && !g_wall_view) return;
+    targets_lock();
+    CmdTargets* e = cmd_targets(cmd, true);
+    e->cur.store(n, colors, views, depth, depth_view);
+    e->has_cur = true;
+    e->cur_frame = g_scene_frame;
+    if (n > 0 && depth) {
+        int area = texture_width(depth) * texture_height(depth);
+        if (!e->has_scene || e->scene_frame != e->cur_frame || area >= e->scene_area) {
+            e->scene = e->cur;
+            e->has_scene = true;
+            e->scene_frame = e->cur_frame;
+            e->scene_area = area;
+        }
+    }
+    targets_unlock();
+}
+
+void targets_install() {
+    if (g_set_targets) return;
+    uintptr_t var = rd<uintptr_t>(g_main + game::kGotSetRenderTargets);
+    if (!readable(var, 8)) return;
+    uintptr_t cur = rd<uintptr_t>(var);
+    uintptr_t hook = reinterpret_cast<uintptr_t>(&set_targets_hook);
+    if (!cur || cur == hook || !writable(var)) return;
+    g_set_targets = reinterpret_cast<SetTargetsFn>(cur);
+    write_ptr(var, hook);
+}
+
+void scene_overlay(uintptr_t info) {
     static uint32_t s_tick, s_still;
     bool fresh = overlay_fresh(s_tick, s_still);
     int r = __atomic_load_n(&g_dl_pub, __ATOMIC_ACQUIRE);
     if (r < 0 || !fresh) return;
     const DeathLines& L = g_dl[r];
-    int nt = L.nt;
-    if (nt <= 0) return;
+    int n = L.n, nd = L.n_death;
+    int nt = g_death_view && g_death_fill ? L.nt : 0;
+    if (n <= 0 && nt <= 0) return;
+    if (n > kOverlayMaxLines) n = kOverlayMaxLines;
     if (nt > kOverlayMaxTris) nt = kOverlayMaxTris;
     uintptr_t ctx = rd<uintptr_t>(info + game::kInfoContext);
     uintptr_t cam = rd<uintptr_t>(info + game::kInfoCamera);
     uintptr_t proj = rd<uintptr_t>(info + game::kInfoProjection);
     if (!readable(ctx, 0xe0) || !rd<uintptr_t>(ctx + 0xd8) || !readable(cam, 0x38) || !readable(proj, 0x90)) return;
     uintptr_t holder = dev_shaders();
-    if (!holder) return;
+    if (!holder || !g_set_targets) return;
     const float* pm = reinterpret_cast<const float*>(proj + game::kProjectionDeviceMatrix);
+    uintptr_t cmd = rd<uintptr_t>(ctx + 0xd8);
+    static TargetSet s_scene, s_cur;
     dev_lock();
+    targets_lock();
+    CmdTargets* e = cmd_targets(cmd, false);
+    uint32_t frame = g_scene_frame;
+    bool scene = e && e->has_scene && e->scene_frame == frame, cur = e && e->has_cur && e->cur_frame == frame;
+    if (scene) s_scene = e->scene;
+    if (cur) s_cur = e->cur;
+    targets_unlock();
+    int height = 0;
+    if (scene) {
+        s_scene.bind(cmd, 1);
+        height = s_scene.fit_view(cmd);
+    }
+    if (height <= 0) height = kOverlayFallbackHeight;
     overlay_state(ctx, depth_reversed(pm) ? kStateSceneReversed : kStateScene);
-    reinterpret_cast<DevBeginFn>(g_main + game::kDevBegin)(ctx, reinterpret_cast<const float*>(cam + game::kCameraMatrix), pm);
-    draw_fills(ctx, holder, L, nt);
+    const float* view = reinterpret_cast<const float*>(cam + game::kCameraMatrix);
+    reinterpret_cast<DevBeginFn>(g_main + game::kDevBegin)(ctx, view, pm);
+    float focal = pm[5] > 0.01f ? pm[5] : 1.0f;
+    draw_overlay(ctx, holder, L, n, nd, nt, view, kDeathLineWidth / (float(height) * focal));
+    if (scene && cur) {
+        s_cur.bind(cmd, kMaxColorTargets);
+        s_cur.fit_view(cmd);
+    }
     dev_unlock();
-}
-
-void death_lines(uintptr_t ctx) {
-    static uint32_t s_tick, s_still;
-    bool fresh = overlay_fresh(s_tick, s_still);
-    int r = __atomic_load_n(&g_dl_pub, __ATOMIC_ACQUIRE);
-    if (r < 0 || !fresh || !g_view_ok) return;
-    const DeathLines& L = g_dl[r];
-    int n = L.n, nd = L.n_death;
-    if (n <= 0) return;
-    if (n > kOverlayMaxLines) n = kOverlayMaxLines;
-    alignas(16) float view[12];
-    alignas(16) float proj[16];
-    if (!view_matrices(view, proj)) return;
-    reinterpret_cast<DevBeginFn>(g_main + game::kDevBegin)(ctx, view, proj);
-    auto line = reinterpret_cast<DevLineFn>(g_main + game::kDevLine);
-    for (int i = 0; i < n; i++) line(ctx, &L.p[i * 2], &L.p[i * 2 + 1], i < nd ? kDeathColor : kWallColor, kDeathLineWidth);
 }
 
 constexpr float kScreenW = 1920.0f;
@@ -3669,6 +4190,75 @@ constexpr float kInMargin = 24.0f;
 constexpr float kInPanelW = 440.0f;
 constexpr float kInPanelH = 230.0f;
 constexpr float kInLineWidth = 2.0f;
+constexpr float kInDefaultX = kInMargin;
+constexpr float kInDefaultY = kScreenH - kInMargin - kInPanelH * kInScale;
+constexpr float kInMaxX = kScreenW - kInPanelW * kInScale;
+constexpr float kInMaxY = kScreenH - kInPanelH * kInScale;
+constexpr float kInStickSpeed = 18.0f;
+constexpr float kInPadSpeed = 3.0f;
+float g_in_px = kInDefaultX, g_in_py = kInDefaultY;
+
+struct Settings { uint32_t magic; uint16_t version; int16_t in_x, in_y; uint16_t pad[3]; };
+constexpr uint32_t kSettingsMagic = 0x454e4f50;
+constexpr char kSettingsPath[] = "save:/practone.bin";
+bool g_settings_loaded, g_settings_dirty;
+
+float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+void settings_load() {
+    g_settings_loaded = true;
+    uintptr_t h = 0;
+    if (sdk_fs_open(&h, kSettingsPath, 1) != 0) return;
+    Settings st = {};
+    size_t got = 0;
+    uint32_t r = sdk_fs_read(&got, h, 0, &st, sizeof(st));
+    sdk_fs_close(h);
+    if (r || got != sizeof(st) || st.magic != kSettingsMagic || st.version != 1) return;
+    g_in_px = clampf(st.in_x, 0.0f, kInMaxX);
+    g_in_py = clampf(st.in_y, 0.0f, kInMaxY);
+}
+
+void settings_tick() {
+    if (!g_settings_loaded) settings_load();
+    if (!g_settings_dirty || g_no_save) return;
+    for (uintptr_t h : g_save_handles)
+        if (h) return;
+    g_settings_dirty = false;
+    Settings st = {kSettingsMagic, 1, static_cast<int16_t>(g_in_px), static_cast<int16_t>(g_in_py), {0, 0, 0}};
+    sdk_fs_create(kSettingsPath, sizeof(st));
+    uintptr_t h = 0;
+    if (sdk_fs_open(&h, kSettingsPath, 2) != 0) return;
+    const int flush = 1;
+    uint32_t r = sdk_fs_set_size(h, sizeof(st));
+    if (!r) r = sdk_fs_write(h, 0, &st, sizeof(st), &flush);
+    if (!r) r = sdk_fs_flush(h);
+    sdk_fs_close(h);
+    if (!r) sdk_fs_commit("save");
+}
+
+void input_move_tick() {
+    if (!g_in_moving) return;
+    uint64_t e = __atomic_exchange_n(&g_move_edges, 0, __ATOMIC_RELAXED);
+    if (e & kY) {
+        g_in_px = kInDefaultX;
+        g_in_py = kInDefaultY;
+    }
+    float sx = g_in_lx, sy = g_in_ly;
+    if (sx > -0.15f && sx < 0.15f) sx = 0.0f;
+    if (sy > -0.15f && sy < 0.15f) sy = 0.0f;
+    uint64_t b = g_in_btn;
+    float x = g_in_px + sx * kInStickSpeed, y = g_in_py - sy * kInStickSpeed;
+    if (b & kLeft) x -= kInPadSpeed;
+    if (b & kRight) x += kInPadSpeed;
+    if (b & kUp) y -= kInPadSpeed;
+    if (b & kDown) y += kInPadSpeed;
+    g_in_px = clampf(x, 0.0f, kInMaxX);
+    g_in_py = clampf(y, 0.0f, kInMaxY);
+    if (e & (kA | kB)) {
+        g_in_moving = false;
+        g_settings_dirty = true;
+    }
+}
 alignas(16) const float kInPanel[4] = {0.0f, 0.0f, 0.0f, 0.45f};
 alignas(16) const float kInIdle[4] = {1.0f, 1.0f, 1.0f, 0.2f};
 alignas(16) const float kInHeld[4] = {1.0f, 1.0f, 1.0f, 0.95f};
@@ -3759,8 +4349,8 @@ void input_draw(uintptr_t ctx, uintptr_t holder) {
     InputPainter ip;
     if (!ip.d.init(ctx, holder)) return;
     ip.sc = kInScale;
-    ip.ox = kInMargin;
-    ip.oy = kScreenH - kInMargin - kInPanelH * kInScale;
+    ip.ox = g_in_px;
+    ip.oy = g_in_py;
     float cx = 1.0f, cy = 0.0f;
     for (int k = 0; k < kRingSegs; k++) {
         ip.circle[k] = {cx, cy, 0.0f};
@@ -3775,6 +4365,12 @@ void input_draw(uintptr_t ctx, uintptr_t holder) {
     reinterpret_cast<DevBeginFn>(g_main + game::kDevBegin)(ctx, view, ortho);
     uint64_t b = g_in_btn;
     ip.rect(0.0f, 0.0f, kInPanelW, kInPanelH, kInPanel);
+    if (g_in_moving) {
+        ip.rect(0.0f, 0.0f, kInPanelW, 4.0f, kInRingHeld);
+        ip.rect(0.0f, kInPanelH - 4.0f, kInPanelW, kInPanelH, kInRingHeld);
+        ip.rect(0.0f, 0.0f, 4.0f, kInPanelH, kInRingHeld);
+        ip.rect(kInPanelW - 4.0f, 0.0f, kInPanelW, kInPanelH, kInRingHeld);
+    }
     ip.button("ZL", 20.0f, 14.0f, 95.0f, 40.0f, b & kZL);
     ip.button("L", 105.0f, 14.0f, 180.0f, 40.0f, b & kL);
     ip.button("R", 260.0f, 14.0f, 335.0f, 40.0f, b & kR);
@@ -3798,24 +4394,27 @@ void post_overlay(uintptr_t ctx) {
     uintptr_t holder = dev_shaders();
     if (!holder || !readable(ctx, 0xe0) || !rd<uintptr_t>(ctx + 0xd8)) return;
     dev_lock();
-    if (g_death_view || g_wall_view) death_lines(ctx);
-    if (g_input_view) input_draw(ctx, holder);
+    input_draw(ctx, holder);
     dev_unlock();
 }
 
 extern "C" HIDDEN void cam_hook(uintptr_t poser, uintptr_t cam) {
     reinterpret_cast<void (*)(uintptr_t, uintptr_t)>(g_main + game::kMakeLookAtCamera)(poser, cam);
-    if (g_version_ok) { freecam_apply(poser, cam); view_capture(poser, cam); }
+    if (g_version_ok) freecam_apply(poser, cam);
 }
 
 extern "C" HIDDEN void cam_hook_alt(uintptr_t poser, uintptr_t cam) {
     reinterpret_cast<void (*)(uintptr_t, uintptr_t)>(g_main + game::kMakeLookAtCameraAlt)(poser, cam);
-    if (g_version_ok) { freecam_apply(poser, cam); view_capture(poser, cam); }
+    if (g_version_ok) freecam_apply(poser, cam);
 }
 
 extern "C" HIDDEN uintptr_t layer_step_hook(uintptr_t layer, uintptr_t info, uintptr_t a2, uintptr_t a3) {
     uintptr_t r = reinterpret_cast<uintptr_t (*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t)>(g_main + game::kLayerStepEnd)(layer, info, a2, a3);
-    if (g_version_ok && g_death_view && g_death_fill && rd<int32_t>(info) == game::kStepXlu) fill_draw_scene(info);
+    if (g_version_ok) targets_install();
+    if (g_version_ok && rd<int32_t>(info) == game::kStepXlu) {
+        if (g_death_view || g_wall_view) scene_overlay(info);
+        g_scene_frame = g_scene_frame + 1;
+    }
     return r;
 }
 
@@ -3836,7 +4435,7 @@ extern "C" HIDDEN void wallparts_init_hook(uintptr_t actor, uintptr_t info) {
 
 extern "C" HIDDEN void sys_delegate_hook(uintptr_t dlg) {
     reinterpret_cast<void (*)(uintptr_t)>(g_main + game::kSysDelegateInvoke)(dlg);
-    if (!g_version_ok || !(g_death_view || g_wall_view || g_input_view) || rd<uintptr_t>(dlg + 0x10) != g_main + game::kPostDrawMainScreen) return;
+    if (!g_version_ok || !(g_input_view || g_in_moving) || rd<uintptr_t>(dlg + 0x10) != g_main + game::kPostDrawMainScreen) return;
     uintptr_t task = rd<uintptr_t>(dlg + 0x8);
     if (!readable(task, 0x800) || (rd<uint32_t>(task + game::kSysTaskFlags) & 3) != 3) return;
     post_overlay(task + game::kSysTaskDrawCtx);
@@ -3847,11 +4446,12 @@ extern "C" HIDDEN void dk_movement_hook(uintptr_t self) {
     if (g_version_ok && is_dk(self)) speed_tick(self);
     if (g_version_ok && is_dk(self)) death_tick(self);
     if (g_version_ok && is_dk(self)) boss_tick(self);
+    if (g_version_ok && is_dk(self)) { input_move_tick(); settings_tick(); music_tick(); terrain_track(self); }
     if (g_version_ok && is_dk(self)) layer_watch();
     if (g_version_ok && is_dk(self) && readable(self, 0x110)) menu_tick(self);
     if (g_version_ok && is_dk(self)) disc_dupe_tick();
     if (g_version_ok) { shops_tick(self); trunk_tick(self); }
-    if (g_version_ok && is_dk(self)) { health_tick(self); bananza_tick(self); breath_tick(self); chunk_jump_tick(self); balloon_tick(self); }
+    if (g_version_ok && is_dk(self)) { health_tick(self); bananza_tick(self); breath_tick(self); air_tick(self); stock_tick(self); }
     if (g_version_ok && fly_tick(self)) return;
     reinterpret_cast<void (*)(uintptr_t)>(g_dk_orig_58)(self);
     if (g_version_ok && is_dk(self)) bananza_timer_tick(self);
