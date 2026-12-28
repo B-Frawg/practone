@@ -120,3 +120,39 @@ chunk_hitfx_thunk:
     adrp x16, g_chunk_hitfx_orig
     ldr  x16, [x16, :lo12:g_chunk_hitfx_orig]
     br   x16
+
+.macro PAULINE_THUNK n
+.global pauline_thunk_\n
+.hidden pauline_thunk_\n
+.type pauline_thunk_\n, %function
+pauline_thunk_\n:
+    adrp x16, g_give_pauline
+    ldrb w16, [x16, :lo12:g_give_pauline]
+    cbz  w16, 1f
+    adrp x16, g_pauline_lr
+    add  x16, x16, :lo12:g_pauline_lr
+    ldr  x17, [x16]
+    cmp  x30, x17
+    b.eq 2f
+    ldr  x17, [x16, #8]
+    cmp  x30, x17
+    b.eq 2f
+    ldr  x17, [x16, #16]
+    cmp  x30, x17
+    b.eq 2f
+    ldr  x17, [x16, #24]
+    cmp  x30, x17
+    b.eq 2f
+1:
+    adrp x16, g_pauline_orig
+    add  x16, x16, :lo12:g_pauline_orig
+    ldr  x16, [x16, #(\n * 8)]
+    br   x16
+2:
+    adrp x0, g_pauline_mgr
+    add  x0, x0, :lo12:g_pauline_mgr
+    ret
+.endm
+
+PAULINE_THUNK 0
+PAULINE_THUNK 1

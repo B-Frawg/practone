@@ -27,15 +27,19 @@ First, click the right stick in and keep holding it (R3), then press:
 
 | Button | Action |
 | --- | --- |
-| D-pad Left | save DK's position in the current slot (remembers which layer it was in) |
+| D-pad Left | save DK's position in the current slot (remembers which layer it was in and which Bananza DK was in) |
 | D-pad Right | load the current slot's position (only in the layer you saved in) |
 | A | reload the current slot's layer and put DK back at its position (enemies, objects and breakables reset; DK is placed about a second after the layer starts; works from any layer) |
 | D-pad Down | reset scene (reload the current layer from its start) |
 | D-pad Up | warp to the next layer (stops at the last one) |
 | Minus | warp to the previous layer (stops at the first one) |
 | ZR / ZL | next / previous save slot (5 slots). The slot number shows up at the top of the screen. You start on slot 1. |
+| X | kill DK |
+| Y | kill all enemies in the layer. They disappear without dropping anything. Bosses aren't affected |
+| B | empty the Bananza bar so DK starts flashing and is about to change back. Only works during a Bananza |
 
-While R3 is held, the game doesn't see R3, the D-pad, A, L3, ZL, ZR or Minus.
+These are the default buttons. You can change them on the mod menu's Controls page.
+While R3 is held, the game doesn't see R3, the D-pad, A, B, X, Y, L3, ZL, ZR or Minus.
 If you tap R3 without using a combo, the game still gets the R3 press when you let go.
 
 ## Levitate
@@ -48,7 +52,7 @@ Press L3 (click the left stick in) during gameplay to open/close it. The menu sh
 
 | Button | Action |
 | --- | --- |
-| D-pad Up / Down | previous / next option |
+| D-pad Up / Down | previous / next option on the page |
 | L / R | previous / next page |
 | A | turn the option on/off, or raise a skill's level |
 | Y | lower a skill's level |
@@ -56,6 +60,8 @@ Press L3 (click the left stick in) during gameplay to open/close it. The menu sh
 | B | close the menu (L3 closes it too) |
 
 The game doesn't see the D-pad, A, B, Y, L or R while the menu is open, and never sees L3 during gameplay.
+
+What you turn on or off (except Freecam and No saving) and your controls are remembered the next time you start the game. They're kept in practone.bin in DKB's save data.
 
 | Page | Option | What it does |
 | --- | --- | --- |
@@ -71,12 +77,15 @@ The game doesn't see the D-pad, A, B, Y, L or R while the menu is open, and neve
 | Practice | Freeze K. Rool | While it's on, King K. Rool stops moving and attacking in both of his boss fights, so you can practice hitting him |
 | Practice | Infinite chunk jumps | Normally only the first chunk jump before DK lands gives him the full boost. While this is on, every one does, so you can keep pulling out chunks with the Elephant Bananza and chunk jumping without landing. Turn on Infinite trunk too so the elephant doesn't run out of chunks to pull out |
 | Practice | Infinite air rolls | While it's on, DK can roll in midair (ZL) as many times as you want before landing |
+| Practice | Infinite swing stalls | While it's on, every midair swing with a chunk stalls DK in the air, instead of only the first one before he lands |
 | Practice | Chunk drop resets air | While it's on, letting go of a chunk in midair counts as landing: DK gets his midair moves back, like the midair roll, the same as touching the ground. Chunk jumping off a chunk doesn't count |
 | Practice | Unbreakable chunks | While it's on, chunks don't break when they hit something, including when you throw them |
-| Practice | Savestate terrain | While it's on, saving a position (R3 + D-pad Left) also saves the terrain: what's been broken, dug out or ripped up. Loading that slot (R3 + D-pad Right) puts the terrain back the way it was anywhere near where DK has been since you saved. Saving with this on freezes the game for a couple of seconds. Only the last slot you saved with this on keeps its terrain, and it's lost when you change layers. Only the ground itself is saved: things on top of it, like gold pillars and chunks lying around, aren't |
+| Practice | Savestate terrain | While it's on, saving a position (R3 + D-pad Left) also saves the terrain: what's been broken, dug out or ripped up. Loading that slot (R3 + D-pad Right) puts the terrain back the way it was anywhere near where DK has been since you saved. Saving with this on freezes the game for a couple of seconds. Only the last slot you saved with this on keeps its terrain. It's kept when DK dies or you reset the layer, and it's lost when you change layers. Only the ground itself is saved: things on top of it, like gold pillars and chunks lying around, aren't |
 | Game | Free shops | Starts on. While it's on, everything in Stuff Shops and Style Shops costs 0. Things you buy stay bought after you turn it off |
 | Game | No saving | While it's on, autosaves don't get written to your save. Quit with it on and you go back to your last save from before you turned it on. Turn it off and the next autosave saves normally |
 | Game | Music off | While it's on, the background music is silent. Sound effects and voices still play |
+| Game | Give Pauline | While it's on, DK has Pauline with him in every layer, no matter where you are in the story. It doesn't change your save |
+| Game | All skills | Press A to max out every skill, or to take them all away if they're all maxed. It says "Some" when it's in between. Works like the skill pages, so the new levels get saved unless No saving is on |
 | Display | Freecam | Turning it on closes the menu and unhooks the camera from DK so you can fly it around (see While in Freecam below). DK ignores the controller while it's on. Press B, or turn it off here, to put the camera back |
 | Display | Speed display | While it's on, DK's speed shows at the top of the screen in place of the quest text, like "Speed 14.2  Vert -3.1". Speed is his horizontal speed (any direction along the ground), Vert is how fast he's going up (positive) or down (negative), both in the game's units per second. It updates about 10 times a second. The menu and short messages cover it for a moment |
 | Display | Death plane | While it's on, shows how close DK is to the areas that kill him when he falls or goes out of bounds, like "Death: 23.5 below, 8.2 away". The first number is how far he'd fall straight down before hitting one ("none" if there isn't one below him), the second is the closest one in any direction (same units as the speed display). It says "In a death area" when he's in one, and "No death areas here" if the layer has none. Shows under the speed if both are on. While freecam is on, it measures from the camera instead of DK and starts with "Cam", so you can fly around and find exactly where the death areas start: when it says "Cam In a death area", the camera is inside one. It also draws red outlines around the nearest death areas, so you can see their edges on screen |
@@ -86,6 +95,8 @@ The game doesn't see the D-pad, A, B, Y, L or R while the menu is open, and neve
 | Display | Move input display | Closes the menu and lets you move the input display: the left stick moves it fast and the D-pad moves it slowly. Press A or B when it's where you want it, or Y to put it back in the bottom-left corner. The game doesn't see the left stick, D-pad, A, B or Y while you're moving it. The spot is kept in a small file (practone.bin) in DKB's save data, so it stays after you close the game. With No saving on, it isn't written until you turn No saving off |
 | Display | A CPS | While it's on, shows how many times you've pressed A in the last second (clicks per second), under the speed if that's on |
 | Display | B CPS | The same for B. With both on, they share one line: "CPS: A 7  B 5" |
+| Display | X CPS | The same for X |
+| Display | Y CPS | The same for Y |
 | Display | Boss HP | While it's on, shows the health of the boss you're fighting as a number, like "Boss HP: 245 / 470". If the boss's health is split into phases (like K. Rool's), it also shows the phase you're on and what's left of it, like "Phase 2: 95 / 150". It says "no boss" when no boss health bar is up. If a boss's exact numbers can't be read, it shows a percentage instead |
 
 Disc dupe trainer perfect windows:
@@ -117,7 +128,7 @@ Give yourself or take away any Bananza. Kong, Zebra, Ostrich, Elephant and Snake
 ### Skill pages (pages 9-15)
 Change any skill's level without spending Skill Points:
 1. Press L3 to open the mod menu.
-2. Press R until the title says "DK skills" (page 9), or L from page 1 to go straight to the last page.
+2. Press R until the title says "DK skills" (page 9), or L twice from page 1 to go straight to the last skill page.
 3. Skill pages show one skill at a time. Press D-pad Up/Down to go to the next/previous skill until you get to the one you want.
 4. Each line shows the skill's level now and its max, like "Health: Lv 3/7". Press A or D-pad Right to raise it by 1, and Y or D-pad Left to lower it by 1. Raising past the max goes back to 0, and lowering below 0 goes to the max.
 5. Press B or L3 to close the menu.
@@ -133,6 +144,11 @@ Lv 0 means you don't have the skill. Changing levels here doesn't spend or refun
 | Ostrich skills | Glide, Better Flutter, Egg Bomb, Golden Egg Bomb |
 | Elephant skills | Trunk Room, Better Inhaling, Stronger Lungs, Quick Storage, Golden Vacuum |
 | Snake skills | Jump Burst, Better Glare, Better Charge Jump, Meteor Punch, Golden Jump |
+
+### Controls page (page 16)
+Change the button combos. Pick an action and press A, then press the buttons you want: hold the first ones and press the last one, like holding R3 and pressing D-pad Left. One button on its own works too. If you don't press anything for 5 seconds, nothing changes. If another action already uses those buttons, the two swap.
+
+Y turns an action's buttons off. "Reset controls" puts everything back to the defaults. Holding R3 and pressing L3 always opens the menu, so you can't lock yourself out.
 
 ## Mod Info
 "DLC Info" in the pause menu is now "Mod Info". It shows the mod's version, credits and links. Use D-pad Left / Right to flip through the pages.
