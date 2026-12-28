@@ -277,3 +277,21 @@ LAYER ORDER (the game's own order; Up/Minus step through it and stop at the ends
   Planet Core, Banandium Root Tower, then New Donk City and DK Island.
 In a challenge stage, Up/Minus count from the layer that stage belongs to.
 In a sinkhole, warps, resets and reloads don't work (the game can't leave a sinkhole early).
+
+CREDITS AND SOURCES
+  Disc dupe trainer        code by Wolfram
+  Testing                  GD Husky
+  README help              TrulyOmega
+  Contribution guidelines  Crazy Dog
+  Game addresses and structs: worked out from the game's own code (version 3.2.0) for this mod.
+  Class names: some, like LiveActor and AreaObj, match the ones in OdysseyDecomp, since both
+  games use the same Nintendo library (al). No code was copied from it.
+    https://github.com/MonsterDruide1/OdysseyDecomp
+  Switch file format and system calls: documented by Switchbrew.
+    https://switchbrew.org/wiki/NSO
+  Install folders: follow kaiHEN and SimpleModManager-oz.
+    https://github.com/ouncebrew/kaihen
+    https://github.com/Ludwigmk/SimpleModManager-oz
+	
+	AI tools were used as assistance during development, primarily for troubleshooting, brainstorming, and refining code. The project was not AI-generated or vibecoded.
+
