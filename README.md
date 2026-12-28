@@ -1,4 +1,4 @@
-# Practone: A DKB Practice Mod
+_# Practone: A DKB Practice Mod
 
 This mod is for Donkey Kong Bananza, game build ID E25C90C1C136638885659FD55BF8A03B3403489D. Works on Lichii, Eglantine and a Switch 2 running kaiHEN.
 On any other game version the mod does nothing.
@@ -200,5 +200,5 @@ CREDITS AND SOURCES
   Install folders: follow kaiHEN and SimpleModManager-oz.
     https://github.com/ouncebrew/kaihen
     https://github.com/Ludwigmk/SimpleModManager-oz
-	
-	AI tools were used as assistance during development, primarily for troubleshooting, brainstorming, and refining code. The project was not AI-generated or vibecoded.
+    AI Disclaimer
+	AI was used as a development aid, but this project was not vibecoded
