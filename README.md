@@ -200,5 +200,5 @@ CREDITS AND SOURCES
   Install folders: follow kaiHEN and SimpleModManager-oz.
     https://github.com/ouncebrew/kaihen
     https://github.com/Ludwigmk/SimpleModManager-oz
-    AI Disclaimer
-	AI was used as a development aid, but this project was not vibecoded
+  AI Disclaimer:
+  AI was used as a development aid, but this project was not vibecoded
